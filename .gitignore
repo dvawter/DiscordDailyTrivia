@@ -159,6 +159,12 @@ ENV/
 env.bak/
 venv.bak/
 
+# Daily Trivia local configuration and database
+/config/config.yaml
+/data/
+*.db-wal
+*.db-shm
+
 # Conda environments
 conda-meta/
 

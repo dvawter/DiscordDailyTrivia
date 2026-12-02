@@ -1,0 +1,16 @@
+services:
+  daily-trivia:
+    build: .
+    container_name: daily-trivia
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /data/trivia.db
+      CONFIG_FILE: /app/config/config.yaml
+    volumes:
+      - trivia-data:/data
+      - ./config/config.yaml:/app/config/config.yaml:ro
+
+volumes:
+  trivia-data:
