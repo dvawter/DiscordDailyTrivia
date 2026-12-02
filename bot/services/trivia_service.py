@@ -30,15 +30,25 @@ class DailyTriviaService:
     async def get_or_create_daily(self, day: date, channel_id: int) -> DailyQuestion:
         existing = self.repository.get_daily_question(day)
         if existing:
+            if existing.status == "pending" and not existing.question.choices:
+                question = await self._get_unused_question()
+                self.repository.update_pending_question(day, question)
+                existing = self.repository.get_daily_question(day)
+                if existing is None:
+                    raise RuntimeError("Pending daily question disappeared from the database")
             return existing
+        question = await self._get_unused_question()
+        return self.repository.create_daily_question(day, question, channel_id)
+
+    async def _get_unused_question(self) -> Question:
         question = self.repository.get_unused_question()
         if question is None:
             fetched = await asyncio.to_thread(self.provider.fetch_questions, 20)
             self.repository.cache_questions(fetched)
             question = self.repository.get_unused_question()
         if question is None:
-            raise RuntimeError("Question provider returned no new, unused questions")
-        return self.repository.create_daily_question(day, question, channel_id)
+            raise RuntimeError("Question provider returned no new, unused multiple-choice questions")
+        return question
 
     async def post_question(self, day: date, channel_id: int | None = None) -> DailyQuestion:
         async with self._post_lock:
@@ -54,7 +64,10 @@ class DailyTriviaService:
             if configured_channel is None:
                 raise ValueError("No trivia channel is configured; use /admin channel")
             daily = await self.get_or_create_daily(day, configured_channel)
-        elif configured_channel is not None and str(configured_channel) != daily.channel_id:
+        elif not daily.question.choices:
+            daily = await self.get_or_create_daily(day, int(daily.channel_id))
+
+        if configured_channel is not None and str(configured_channel) != daily.channel_id:
             self.repository.update_pending_channel(day, configured_channel)
             daily = self.repository.get_daily_question(day)
             if daily is None:

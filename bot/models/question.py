@@ -13,6 +13,7 @@ class Question:
     category: str
     difficulty: str
     correct_answer: str
+    choices: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

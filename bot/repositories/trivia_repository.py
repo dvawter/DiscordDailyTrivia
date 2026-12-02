@@ -33,7 +33,7 @@ class TriviaRepository:
         rows = [
             (
                 q.id, q.fingerprint, q.provider, q.question_text, q.category,
-                q.difficulty, q.correct_answer,
+                q.difficulty, q.correct_answer, json.dumps(q.choices),
             )
             for q in questions
         ]
@@ -41,9 +41,16 @@ class TriviaRepository:
             before = connection.total_changes
             connection.executemany(
                 "INSERT OR IGNORE INTO questions "
-                "(id, fingerprint, provider, question_text, category, difficulty, correct_answer) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "(id, fingerprint, provider, question_text, category, difficulty, correct_answer, choices_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 rows,
+            )
+            connection.executemany(
+                """
+                UPDATE questions SET choices_json = ?
+                WHERE fingerprint = ? AND choices_json = '[]' AND ? != '[]'
+                """,
+                [(row[7], row[1], row[7]) for row in rows],
             )
             return connection.total_changes - before
 
@@ -52,7 +59,7 @@ class TriviaRepository:
             row = connection.execute(
                 """
                 SELECT q.* FROM questions q
-                WHERE NOT EXISTS (
+                WHERE q.choices_json != '[]' AND NOT EXISTS (
                     SELECT 1 FROM daily_questions d WHERE d.question_id = q.id
                 )
                 ORDER BY q.created_at, q.id
@@ -60,6 +67,18 @@ class TriviaRepository:
                 """
             ).fetchone()
         return _question_from_row(row) if row else None
+
+    def update_pending_question(self, question_date: date, question: Question) -> None:
+        with self.database.connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE daily_questions SET question_id = ?
+                WHERE question_date = ? AND status = 'pending'
+                """,
+                (question.id, question_date.isoformat()),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Unable to replace the pending daily question")
 
     def create_daily_question(
         self, question_date: date, question: Question, channel_id: int | str
@@ -347,6 +366,7 @@ def _question_from_row(row: sqlite3.Row) -> Question:
         category=row["category"],
         difficulty=row["difficulty"],
         correct_answer=row["correct_answer"],
+        choices=tuple(json.loads(row["choices_json"])),
     )
 
 

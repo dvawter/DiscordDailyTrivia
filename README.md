@@ -1,6 +1,6 @@
 # Daily Trivia
 
-A lightweight, self-hosted Discord trivia app. It posts one question per local calendar day, collects private answers through a Discord modal, and reveals and scores answers at a configurable time. This is an MVP using Python 3.12+, `discord.py`, SQLite, Docker, and Docker Compose.
+A lightweight, self-hosted Discord trivia app. It posts one question per local calendar day, collects private multiple-choice answers through a Discord select menu, and reveals and scores answers at a configurable time. This is an MVP using Python 3.12+, `discord.py`, SQLite, Docker, and Docker Compose.
 
 ## Features
 
@@ -9,7 +9,7 @@ A lightweight, self-hosted Discord trivia app. It posts one question per local c
 - Easy/Medium/Hard questions award 1/2/3 points. Current and longest streaks, correct-answer totals, and lifetime points are tracked.
 - `/leaderboard`, `/stats`, `/streak`, `/question`, and `/help`.
 - Administrator-only `/admin channel`, `/admin post-now`, `/admin reveal-now`, and `/admin reload`.
-- Open Trivia Database questions are cached in SQLite and not reused.
+- Open Trivia Database multiple-choice questions and their four choices are cached in SQLite and not reused.
 - SQLite schema migrations run automatically on startup.
 - Daily post, reveal, and leaderboard-snapshot jobs run in the bot process. Pending reveals are retried after downtime; dates missed before a question was posted are not backfilled.
 
@@ -66,7 +66,7 @@ Use IANA timezone names such as `America/New_York`. The post and reveal times us
 - `/admin reveal-now` reveals and scores today's posted question.
 - `/admin reload` reloads the YAML/environment-backed settings. It does not reconnect the bot if its token was changed; restart the container to apply token changes.
 
-The modal displays the question in its answer-field label (Discord limits labels to 45 characters). Submitted answer text is never included in public messages or logs. Streaks count consecutive calendar-day questions; a missed or incorrect daily question resets the current streak when the next question is revealed.
+Clicking **Answer Question** shows the full question and a private dropdown of choices. Selecting an option records it privately; other users cannot see the selection before reveal. Previously cached questions without choices are upgraded when OpenTDB returns them again; an already-posted legacy question retains its free-response modal.
 
 The scheduled leaderboard job stores a daily snapshot in SQLite; `/leaderboard` always reads current scores.
 
@@ -77,7 +77,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests cover migrations, repository behavior, scoring/streaks, and OpenTDB response parsing without requiring Discord credentials or network access.
+The tests cover migrations, repository behavior, scoring/streaks, answer-choice UI, and OpenTDB response parsing without requiring Discord credentials or network access.
 
 ## MVP notes / future enhancements
 

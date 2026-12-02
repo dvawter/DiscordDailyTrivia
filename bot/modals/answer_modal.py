@@ -2,7 +2,6 @@ from datetime import date
 
 import discord
 
-from bot.models.question import Question
 from bot.repositories.trivia_repository import (
     DuplicateSubmissionError,
     QuestionClosedError,
@@ -18,11 +17,10 @@ class AnswerModal(discord.ui.Modal):
         required=True,
     )
 
-    def __init__(self, service, question_date: date, question: Question):
+    def __init__(self, service, question_date: date):
         super().__init__(title="Daily Trivia Answer")
         self.service = service
         self.question_date = question_date
-        self.answer.label = f"Answer: {question.question_text[:37]}".strip()
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         try:

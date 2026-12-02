@@ -19,7 +19,16 @@ def repository(tmp_path):
 
 
 def question(identifier="q1", difficulty="medium"):
-    return Question(identifier, identifier, "test", "A test question?", "Tests", difficulty, "Answer")
+    return Question(
+        identifier,
+        identifier,
+        "test",
+        "A test question?",
+        "Tests",
+        difficulty,
+        "Answer",
+        ("Answer", "Wrong 1", "Wrong 2", "Wrong 3"),
+    )
 
 
 def post(repository, day, question_model=None):
@@ -38,6 +47,25 @@ def test_question_is_cached_and_not_reused(repository):
     assert repository.get_unused_question() is None
 
 
+def test_legacy_question_is_upgraded_with_choices(repository):
+    legacy = question()
+    legacy = Question(
+        legacy.id,
+        legacy.fingerprint,
+        legacy.provider,
+        legacy.question_text,
+        legacy.category,
+        legacy.difficulty,
+        legacy.correct_answer,
+    )
+    repository.cache_questions([legacy])
+    assert repository.get_unused_question() is None
+
+    updated = question()
+    repository.cache_questions([updated])
+    assert repository.get_unused_question() == updated
+
+
 def test_submission_is_unique_and_question_must_be_open(repository):
     post(repository, date(2026, 1, 1))
     repository.set_submission(date(2026, 1, 1), 42, "TriviaUser", "Answer")
@@ -45,6 +73,19 @@ def test_submission_is_unique_and_question_must_be_open(repository):
         repository.set_submission(date(2026, 1, 1), 42, "TriviaUser", "Another answer")
     with pytest.raises(QuestionClosedError):
         repository.set_submission(date(2026, 1, 2), 42, "TriviaUser", "Answer")
+
+
+def test_selected_multiple_choice_option_is_scored(repository):
+    day = date(2026, 1, 1)
+    item = question()
+    post(repository, day, item)
+    repository.set_submission(day, 42, "Correct", item.choices[0])
+    repository.set_submission(day, 43, "Incorrect", item.choices[1])
+
+    repository.begin_reveal(day)
+
+    assert repository.user_stats(42).lifetime_points == 2
+    assert repository.user_stats(43).lifetime_points == 0
 
 
 def test_scoring_awards_points_to_every_correct_user_and_tracks_streak(repository):

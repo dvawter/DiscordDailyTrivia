@@ -33,9 +33,25 @@ class OpenTDBProvider(QuestionProvider):
         for item in payload.get("results", []):
             text = html.unescape(item["question"]).strip()
             correct = html.unescape(item["correct_answer"]).strip()
+            raw_incorrect = item.get("incorrect_answers")
+            if not isinstance(raw_incorrect, list):
+                continue
+            incorrect = [
+                html.unescape(answer).strip()
+                for answer in raw_incorrect
+            ]
             category = html.unescape(item["category"]).strip()
             difficulty = str(item["difficulty"]).lower()
-            if not text or not correct or difficulty not in {"easy", "medium", "hard"}:
+            choices = (correct, *incorrect)
+            normalized_choices = {normalize_answer(choice) for choice in choices}
+            if (
+                not text
+                or not correct
+                or len(choices) != 4
+                or any(not choice or len(choice) > 100 for choice in choices)
+                or len(normalized_choices) != 4
+                or difficulty not in {"easy", "medium", "hard"}
+            ):
                 continue
             fingerprint = hashlib.sha256(normalize_answer(text).encode("utf-8")).hexdigest()
             questions.append(
@@ -47,6 +63,7 @@ class OpenTDBProvider(QuestionProvider):
                     category=category,
                     difficulty=difficulty,
                     correct_answer=correct,
+                    choices=choices,
                 )
             )
         return questions
