@@ -5,6 +5,10 @@ import discord
 
 from bot.models.question import Question
 from bot.modals.answer_modal import AnswerModal
+from bot.repositories.trivia_repository import (
+    DuplicateSubmissionError,
+    QuestionClosedError,
+)
 
 
 class AnswerView(discord.ui.View):
