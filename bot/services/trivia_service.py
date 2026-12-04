@@ -144,3 +144,44 @@ class DailyTriviaService:
             },
         )
         return self.repository.get_daily_question(day)
+
+    async def post_leaderboard(self, day: date) -> discord.Message:
+        channel_id = self.configured_channel_id()
+        if channel_id is None:
+            raise ValueError("No trivia channel is configured; use /admin channel")
+        channel = self.bot.get_channel(int(channel_id))
+        if channel is None:
+            channel = await self.bot.fetch_channel(int(channel_id))
+
+        entries = self.repository.leaderboard(limit=10)
+        if entries:
+            lines = [
+                f"**{entry.rank}.** {discord.utils.escape_markdown(entry.username)} — "
+                f"{entry.lifetime_points} pts ({entry.lifetime_correct} correct)"
+                for entry in entries
+            ]
+            description = "\n".join(lines)
+        else:
+            description = "No scores yet. Be the first to answer a question!"
+
+        embed = discord.Embed(
+            title=f"Daily Trivia Leaderboard #{day.isoformat()}",
+            description=description,
+            color=discord.Color.gold(),
+        )
+        message = await channel.send(
+            embed=embed,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        self.repository.save_leaderboard_snapshot(day, entries, message.id)
+        logger.info(
+            "Leaderboard posted",
+            extra={
+                "event": "leaderboard_updated",
+                "entries": len(entries),
+                "snapshot_date": day.isoformat(),
+                "channel_id": str(channel_id),
+                "message_id": str(message.id),
+            },
+        )
+        return message

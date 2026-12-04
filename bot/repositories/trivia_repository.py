@@ -342,8 +342,13 @@ class TriviaRepository:
             for index, row in enumerate(rows, start=1)
         ]
 
-    def save_leaderboard_snapshot(self, snapshot_date: date) -> int:
-        entries = self.leaderboard(limit=10)
+    def save_leaderboard_snapshot(
+        self,
+        snapshot_date: date,
+        entries: list[LeaderboardEntry] | None = None,
+        message_id: int | str | None = None,
+    ) -> int:
+        entries = entries if entries is not None else self.leaderboard(limit=10)
         payload = [
             {
                 "rank": item.rank,
@@ -353,7 +358,21 @@ class TriviaRepository:
             }
             for item in entries
         ]
-        self.set_setting(f"leaderboard_snapshot:{snapshot_date.isoformat()}", json.dumps(payload))
+        date_key = snapshot_date.isoformat()
+        settings = [
+            (f"leaderboard_snapshot:{date_key}", json.dumps(payload)),
+        ]
+        if message_id is not None:
+            settings.append((f"leaderboard_message:{date_key}", str(message_id)))
+        with self.database.connection() as connection:
+            connection.executemany(
+                """
+                INSERT INTO settings(key, value) VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                settings,
+            )
         return len(entries)
 
 

@@ -37,19 +37,15 @@ class SchedulerCog(commands.Cog):
         if now.time().replace(tzinfo=None) >= config.posting_time:
             await self._run("daily post", lambda: self.service.post_question(today))
 
-        snapshot_key = f"leaderboard_snapshot:{today.isoformat()}"
+        leaderboard_message_key = f"leaderboard_message:{today.isoformat()}"
         if (
             now.time().replace(tzinfo=None) >= config.leaderboard_update_time
-            and self.service.repository.get_setting(snapshot_key) is None
+            and self.service.repository.get_setting(leaderboard_message_key) is None
         ):
-            try:
-                count = self.service.repository.save_leaderboard_snapshot(today)
-                logger.info(
-                    "Leaderboard snapshot updated",
-                    extra={"event": "leaderboard_updated", "entries": count, "snapshot_date": today.isoformat()},
-                )
-            except Exception:
-                logger.exception("Leaderboard snapshot failed", extra={"event": "leaderboard_update_failed"})
+            await self._run(
+                "leaderboard update",
+                lambda: self.service.post_leaderboard(today),
+            )
 
     @scheduler.before_loop
     async def before_scheduler(self) -> None:

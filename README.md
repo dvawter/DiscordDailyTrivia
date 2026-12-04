@@ -11,7 +11,7 @@ A lightweight, self-hosted Discord trivia app. It posts one question per local c
 - Administrator-only `/admin channel`, `/admin post-now`, `/admin reveal-now`, and `/admin reload`.
 - Open Trivia Database multiple-choice questions and their four choices are cached in SQLite and not reused.
 - SQLite schema migrations run automatically on startup.
-- Daily post, reveal, and leaderboard-snapshot jobs run in the bot process. Pending reveals are retried after downtime; dates missed before a question was posted are not backfilled.
+- Daily post, reveal, and leaderboard-post jobs run in the bot process. Pending reveals are retried after downtime; dates missed before a question was posted are not backfilled.
 
 ## Quick start with Docker Compose
 
@@ -68,7 +68,7 @@ Use IANA timezone names such as `America/New_York`. The post and reveal times us
 
 Clicking **Answer Question** shows the full question and a private dropdown of choices. Selecting an option records it privately; other users cannot see the selection before reveal. Previously cached questions without choices are upgraded when OpenTDB returns them again; an already-posted legacy question retains its free-response modal.
 
-The scheduled leaderboard job stores a daily snapshot in SQLite; `/leaderboard` always reads current scores.
+At `leaderboard_update_time`, the bot posts the top 10 leaderboard to the configured trivia channel and stores a daily snapshot in SQLite. `/leaderboard` always reads current scores.
 
 ## Development and tests
 

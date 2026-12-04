@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -86,6 +87,18 @@ def test_selected_multiple_choice_option_is_scored(repository):
 
     assert repository.user_stats(42).lifetime_points == 2
     assert repository.user_stats(43).lifetime_points == 0
+
+
+def test_leaderboard_snapshot_records_published_message(repository):
+    day = date(2026, 1, 1)
+    post(repository, day)
+    repository.set_submission(day, 42, "TriviaUser", "Answer")
+    entries = repository.leaderboard()
+
+    assert repository.save_leaderboard_snapshot(day, entries, 456) == 1
+    snapshot = json.loads(repository.get_setting("leaderboard_snapshot:2026-01-01"))
+    assert snapshot[0]["username"] == "TriviaUser"
+    assert repository.get_setting("leaderboard_message:2026-01-01") == "456"
 
 
 def test_scoring_awards_points_to_every_correct_user_and_tracks_streak(repository):
