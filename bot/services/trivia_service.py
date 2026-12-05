@@ -10,6 +10,7 @@ from bot.models.question import DailyQuestion, Question
 from bot.repositories.trivia_repository import TriviaRepository
 from bot.services.question_provider import QuestionProvider
 from bot.views.answer_view import AnswerView
+from bot.views.embeds import leaderboard_embed, question_embed, reveal_embed
 
 logger = logging.getLogger(__name__)
 
@@ -79,14 +80,10 @@ class DailyTriviaService:
         channel = self.bot.get_channel(int(daily.channel_id))
         if channel is None:
             channel = await self.bot.fetch_channel(int(daily.channel_id))
-        embed = discord.Embed(
-            title=f"Daily Trivia #{day.isoformat()}",
-            description=daily.question.question_text,
-            color=discord.Color.blurple(),
+        message = await channel.send(
+            embed=question_embed(day, daily.question),
+            view=AnswerView(self, day, daily.question),
         )
-        embed.add_field(name="Category", value=daily.question.category, inline=True)
-        embed.add_field(name="Difficulty", value=daily.question.difficulty.title(), inline=True)
-        message = await channel.send(embed=embed, view=AnswerView(self, day, daily.question))
         self.repository.mark_posted(day, daily.channel_id, message.id)
         logger.info(
             "Daily question posted",
@@ -127,13 +124,7 @@ class DailyTriviaService:
         if channel is None:
             channel = await self.bot.fetch_channel(int(daily.channel_id))
         correct_count = self.repository.correct_submission_count(day)
-        embed = discord.Embed(
-            title=f"Daily Trivia Reveal #{day.isoformat()}",
-            description=f"**Answer:** {daily.question.correct_answer}\n"
-            f"**Correct players:** {correct_count}",
-            color=discord.Color.green(),
-        )
-        message = await channel.send(embed=embed)
+        message = await channel.send(embed=reveal_embed(daily, correct_count))
         self.repository.mark_revealed(day, message.id)
         logger.info(
             "Answer revealed",
@@ -154,21 +145,7 @@ class DailyTriviaService:
             channel = await self.bot.fetch_channel(int(channel_id))
 
         entries = self.repository.leaderboard(limit=10)
-        if entries:
-            lines = [
-                f"**{entry.rank}.** {discord.utils.escape_markdown(entry.username)} — "
-                f"{entry.lifetime_points} pts ({entry.lifetime_correct} correct)"
-                for entry in entries
-            ]
-            description = "\n".join(lines)
-        else:
-            description = "No scores yet. Be the first to answer a question!"
-
-        embed = discord.Embed(
-            title=f"Daily Trivia Leaderboard #{day.isoformat()}",
-            description=description,
-            color=discord.Color.gold(),
-        )
+        embed = leaderboard_embed(entries, day)
         message = await channel.send(
             embed=embed,
             allowed_mentions=discord.AllowedMentions.none(),

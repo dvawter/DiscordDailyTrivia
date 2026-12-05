@@ -7,6 +7,7 @@ from discord.ext import commands
 
 from bot.repositories.trivia_repository import TriviaRepository
 from bot.services.trivia_service import DailyTriviaService
+from bot.views.embeds import leaderboard_embed
 
 
 class TriviaCog(commands.Cog):
@@ -21,16 +22,8 @@ class TriviaCog(commands.Cog):
     @app_commands.command(name="leaderboard", description="Show the top trivia players")
     async def leaderboard(self, interaction: discord.Interaction) -> None:
         entries = self.repository.leaderboard()
-        if not entries:
-            await interaction.response.send_message("No scores yet. Answer today's question to get started.")
-            return
-        lines = [
-            f"**{entry.rank}.** {discord.utils.escape_markdown(entry.username)} — "
-            f"{entry.lifetime_points} pts ({entry.lifetime_correct} correct)"
-            for entry in entries
-        ]
         await interaction.response.send_message(
-            embed=discord.Embed(title="Daily Trivia Leaderboard", description="\n".join(lines), color=discord.Color.gold())
+            embed=leaderboard_embed(entries)
         )
 
     @app_commands.command(name="stats", description="Show your Daily Trivia stats")

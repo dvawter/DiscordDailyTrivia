@@ -5,6 +5,7 @@ A lightweight, self-hosted Discord trivia app. It posts one question per local c
 ## Features
 
 - One question per day per configured bot instance; users answer privately and can submit only once.
+- Arcade-style Discord posts with colorful embeds, emoji accents, and podium-style leaderboard rankings.
 - Correct answers are revealed later; every correct participant earns points.
 - Easy/Medium/Hard questions award 1/2/3 points. Current and longest streaks, correct-answer totals, and lifetime points are tracked.
 - `/leaderboard`, `/stats`, `/streak`, `/question`, and `/help`.
