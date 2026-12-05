@@ -9,6 +9,7 @@ from bot.repositories.trivia_repository import (
     DuplicateSubmissionError,
     QuestionClosedError,
 )
+from bot.views.embeds import answer_prompt_embed
 
 
 class AnswerView(discord.ui.View):
@@ -16,6 +17,7 @@ class AnswerView(discord.ui.View):
         super().__init__(timeout=None)
         button = discord.ui.Button(
             label="Answer Question",
+            emoji="🎯",
             style=discord.ButtonStyle.primary,
             custom_id=f"daily_trivia:answer:{question_date.isoformat()}",
         )
@@ -26,19 +28,8 @@ class AnswerView(discord.ui.View):
         self.question = question
 
     async def _show_private_prompt(self, interaction: discord.Interaction) -> None:
-        embed = discord.Embed(
-            title="Today's question",
-            description=self.question.question_text,
-            color=discord.Color.blurple(),
-        )
-        embed.add_field(name="Category", value=self.question.category, inline=True)
-        embed.add_field(
-            name="Difficulty",
-            value=self.question.difficulty.title(),
-            inline=True,
-        )
         await interaction.response.send_message(
-            embed=embed,
+            embed=answer_prompt_embed(self.question),
             view=AnswerPromptView(self.service, self.question_date, self.question),
             ephemeral=True,
         )
