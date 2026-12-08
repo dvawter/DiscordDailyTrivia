@@ -21,7 +21,9 @@ logger = logging.getLogger(__name__)
 
 class TriviaBot(commands.Bot):
     def __init__(self, config: Config, repository: TriviaRepository, provider: OpenTDBProvider):
-        super().__init__(command_prefix="!", intents=discord.Intents.none())
+        intents = discord.Intents.none()
+        intents.guilds = True
+        super().__init__(command_prefix="!", intents=intents)
         self.config = config
         self.repository = repository
         self.provider = provider
